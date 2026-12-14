@@ -8,8 +8,8 @@
 use serde_json::Value;
 
 const FONT: &str = "Helvetica, Arial, sans-serif";
-const TICK_PX: f64 = 12.0;
-const NAME_PX: f64 = 13.0;
+const TICK_PX: f64 = 12.5;
+const NAME_PX: f64 = 13.5;
 const TITLE_PX: f64 = 16.0;
 const GRID: &str = "#e3e0d8";
 
@@ -62,7 +62,12 @@ pub fn nice_ticks(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 /// Compact tick label: thousands separators, no trailing zeros, scientific when huge or tiny.
 pub fn fmt_tick(v: f64, step: f64) -> String {
     if v == 0.0 {
-        return "0".into();
+        let d = if step >= 1.0 {
+            0
+        } else {
+            (-step.log10().floor()).max(0.0) as usize
+        };
+        return format!("{:.d$}", 0.0);
     }
     let a = v.abs();
     if !(1e-3..1e7).contains(&a) {
@@ -95,6 +100,7 @@ pub fn fmt_tick(v: f64, step: f64) -> String {
 }
 
 struct Frame {
+    lw: f64,
     left: f64,
     right: f64,
     top: f64,
@@ -153,7 +159,7 @@ fn value_axis(
     ink: &str,
     grid: bool,
 ) -> (f64, f64) {
-    let mut ticks = nice_ticks(lo, hi, if vertical { 6 } else { 7 });
+    let mut ticks = nice_ticks(lo, hi, 5);
     if ticks.len() > 1 {
         let step = ticks[1] - ticks[0];
         if ticks[ticks.len() - 1] < hi - step * 1e-6 {
@@ -180,23 +186,50 @@ fn value_axis(
             if grid {
                 out.push_str(&format!(r#"<line x1="{:.1}" y1="{y:.1}" x2="{:.1}" y2="{y:.1}" stroke="{GRID}" stroke-width="1"/>"#, fr.left, fr.right));
             }
-            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{label}</text>"#, fr.left - 7.0, y + 4.0));
+            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{label}</text>"#, fr.left - 5.0, y + 4.0));
         } else {
             let x = fr.left + frac * (fr.right - fr.left);
             if grid {
                 out.push_str(&format!(r#"<line x1="{x:.1}" y1="{:.1}" x2="{x:.1}" y2="{:.1}" stroke="{GRID}" stroke-width="1"/>"#, fr.top, fr.bottom));
             }
             out.push_str(&format!(r#"<line x1="{x:.1}" y1="{:.1}" x2="{x:.1}" y2="{:.1}" stroke="{ink}" stroke-width="1"/>"#, fr.bottom, fr.bottom + 4.0));
-            out.push_str(&format!(r#"<text x="{x:.1}" y="{:.1}" text-anchor="middle" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{label}</text>"#, fr.bottom + 19.0));
+            out.push_str(&format!(r#"<text x="{x:.1}" y="{:.1}" text-anchor="middle" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{label}</text>"#, fr.bottom + 16.0));
         }
     }
     if !name.is_empty() {
         if vertical {
             let cy = (fr.top + fr.bottom) / 2.0;
-            out.push_str(&format!(r#"<text transform="translate(14,{cy:.1}) rotate(-90)" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, esc(name)));
+            out.push_str(&format!(r#"<text transform="translate({:.1},{cy:.1}) rotate(-90)" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.left - fr.lw - 5.0, esc(name)));
         } else {
-            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, (fr.left + fr.right) / 2.0, fr.bottom + 40.0, esc(name)));
+            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, (fr.left + fr.right) / 2.0, fr.bottom + 31.0, esc(name)));
         }
+    }
+    (lo, hi)
+}
+
+fn value_axis_x(
+    log: bool,
+    out: &mut String,
+    fr: &Frame,
+    lo: f64,
+    hi: f64,
+    name: &str,
+    ink: &str,
+    grid: bool,
+) -> (f64, f64) {
+    if !log {
+        return value_axis(out, fr, lo, hi, false, name, ink, grid);
+    }
+    let (lo, hi) = (lo.floor(), hi.ceil().max(lo.floor() + 1.0));
+    let mut k = lo;
+    while k <= hi + 1e-9 {
+        let x = fr.left + (k - lo) / (hi - lo) * (fr.right - fr.left);
+        out.push_str(&format!(r#"<line x1="{x:.1}" y1="{:.1}" x2="{x:.1}" y2="{:.1}" stroke="{GRID}" stroke-width="1"/>"#, fr.top, fr.bottom));
+        out.push_str(&format!(r#"<text x="{x:.1}" y="{:.1}" text-anchor="middle" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.bottom + 16.0, fmt_tick(10f64.powf(k), 10f64.powf(k.min(0.0)))));
+        k += 1.0;
+    }
+    if !name.is_empty() {
+        out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, (fr.left + fr.right) / 2.0, fr.bottom + 31.0, esc(name)));
     }
     (lo, hi)
 }
@@ -228,18 +261,18 @@ fn category_axis(
         }
         if vertical {
             let y = fr.top + (i as f64 + 0.5) * slot;
-            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.left - 7.0, y + 4.0, esc(c)));
+            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.left - 5.0, y + 4.0, esc(c)));
         } else {
             let x = fr.left + (i as f64 + 0.5) * slot;
-            out.push_str(&format!(r#"<text x="{x:.1}" y="{:.1}" text-anchor="middle" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.bottom + 19.0, esc(c)));
+            out.push_str(&format!(r#"<text x="{x:.1}" y="{:.1}" text-anchor="middle" font-size="{TICK_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.bottom + 16.0, esc(c)));
         }
     }
     if !name.is_empty() {
         if vertical {
             let cy = (fr.top + fr.bottom) / 2.0;
-            out.push_str(&format!(r#"<text transform="translate(14,{cy:.1}) rotate(-90)" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, esc(name)));
+            out.push_str(&format!(r#"<text transform="translate({:.1},{cy:.1}) rotate(-90)" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, fr.left - fr.lw - 5.0, esc(name)));
         } else {
-            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, (fr.left + fr.right) / 2.0, fr.bottom + 40.0, esc(name)));
+            out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{NAME_PX}" fill="{ink}" font-family="{FONT}">{}</text>"#, (fr.left + fr.right) / 2.0, fr.bottom + 31.0, esc(name)));
         }
     }
 }
@@ -271,14 +304,16 @@ fn categories(option: &Value, axis: &str) -> Vec<String> {
 }
 
 fn heat_colour(t: f64) -> String {
-    // cream -> terracotta -> deep brown
-    const STOPS: [(f64, f64, f64); 3] = [
+    // cream -> peach -> terracotta -> brick -> deep brown, lightness falling steadily
+    const STOPS: [(f64, f64, f64); 5] = [
         (253.0, 244.0, 224.0),
-        (214.0, 104.0, 74.0),
+        (242.0, 196.0, 160.0),
+        (224.0, 138.0, 98.0),
+        (176.0, 74.0, 50.0),
         (92.0, 30.0, 22.0),
     ];
-    let t = t.clamp(0.0, 1.0) * 2.0;
-    let i = (t.floor() as usize).min(1);
+    let t = t.clamp(0.0, 1.0) * 4.0;
+    let i = (t.floor() as usize).min(3);
     let u = t - i as f64;
     let (a, b) = (STOPS[i], STOPS[i + 1]);
     format!(
@@ -375,27 +410,36 @@ pub fn render(option: &Value, width: u32, height: u32) -> Result<String, String>
     out.push_str(&format!(
         r#"<rect width="100%" height="100%" fill="{bg}"/>"#
     ));
-    let mut top = 14.0;
+    let mut top = 2.0;
     if !title.is_empty() {
         out.push_str(&format!(r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-size="{TITLE_PX}" font-weight="600" fill="{ink}" font-family="{FONT}">{}</text>"#, w / 2.0, top + TITLE_PX - 3.0, esc(title)));
         top += TITLE_PX + 10.0;
     }
     if !lg.entries.is_empty() {
         draw_legend(&mut out, &lg, w, top + 8.0, ink);
-        top += 26.0;
+        top += 20.0;
     }
     let has_xname = !axis_name(option, "xAxis").is_empty();
-    let right_margin = if kind == "heatmap" { 78.0 } else { 20.0 };
-    let ymax_label = 8.0;
-    let _ = ymax_label;
-    let left = 64.0
+    let right_margin = if kind == "heatmap" { 62.0 } else { 16.0 };
+    let y_chars = if kind == "heatmap" {
+        categories(option, "yAxis")
+            .iter()
+            .map(|c| c.chars().count())
+            .max()
+            .unwrap_or(3) as f64
+    } else {
+        4.5
+    };
+    let lw = y_chars * 8.2 + 6.0;
+    let left = lw
         + if axis_name(option, "yAxis").is_empty() {
-            -14.0
+            4.0
         } else {
-            0.0
+            18.0
         };
-    let bottom_pad = if has_xname { 52.0 } else { 30.0 };
+    let bottom_pad = if has_xname { 40.0 } else { 22.0 };
     let fr = Frame {
+        lw,
         left,
         right: w - right_margin,
         top: top + 8.0,
@@ -586,7 +630,15 @@ pub fn render(option: &Value, width: u32, height: u32) -> Result<String, String>
             }
         }
         _ => {
-            let pts: Vec<(f64, f64)> = series.iter().flat_map(series_xy).collect();
+            let xlog =
+                text_of(option.get("xAxis").unwrap_or(&Value::Null), &["type"]) == Some("log");
+            let xt = |x: f64| if xlog { x.log10() } else { x };
+            let pts: Vec<(f64, f64)> = series
+                .iter()
+                .flat_map(series_xy)
+                .filter(|p| !xlog || p.0 > 0.0)
+                .map(|(x, y)| (xt(x), y))
+                .collect();
             let (mut x0, mut x1, mut y0, mut y1) = (
                 f64::INFINITY,
                 f64::NEG_INFINITY,
@@ -599,7 +651,12 @@ pub fn render(option: &Value, width: u32, height: u32) -> Result<String, String>
                 y0 = y0.min(y);
                 y1 = y1.max(y);
             }
-            let (xlo, xhi) = axis_range(option.get("xAxis"), x0, x1);
+            let pad_x = if option.get("xAxis").and_then(|a| a.get("min")).is_none() && !xlog {
+                (x1 - x0) * 0.03
+            } else {
+                0.0
+            };
+            let (xlo, xhi) = axis_range(option.get("xAxis"), x0 - pad_x, x1 + pad_x);
             let (ylo, yhi) = axis_range(
                 option.get("yAxis"),
                 y0.min(if y0 > 0.0 && y0 < 0.3 * y1 { 0.0 } else { y0 }),
@@ -615,24 +672,25 @@ pub fn render(option: &Value, width: u32, height: u32) -> Result<String, String>
                 ink,
                 true,
             );
-            let (xlo, xhi) = value_axis(
+            let (xlo, xhi) = value_axis_x(
+                xlog,
                 &mut out,
                 &fr,
                 xlo,
                 xhi,
-                false,
                 &axis_name(option, "xAxis"),
                 ink,
                 true,
             );
             out.push_str(&format!(r#"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{ink}" stroke-width="1.2"/>"#, fr.left, fr.bottom, fr.right, fr.bottom));
-            out.push_str(&format!(r#"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{ink}" stroke-width="1.2"/>"#, fr.left, fr.top, fr.left, fr.bottom));
             let sx = |x: f64| fr.left + (x - xlo) / (xhi - xlo) * (fr.right - fr.left);
             let sy = |y: f64| fr.bottom - (y - ylo) / (yhi - ylo) * (fr.bottom - fr.top);
             for (idx, s) in series.iter().enumerate() {
                 let col = colour_of(s, idx);
                 let pts: Vec<(f64, f64)> = series_xy(s)
                     .into_iter()
+                    .filter(|p| !xlog || p.0 > 0.0)
+                    .map(|(x, y)| (xt(x), y))
                     .map(|(x, y)| (sx(x), sy(y)))
                     .collect();
                 if pts.is_empty() {
@@ -712,6 +770,12 @@ mod tests {
         assert!(bar.contains(">home<") && bar.contains(">work<"));
         let boxp = render(&json!({"xAxis": {"type": "category", "data": ["A"]}, "yAxis": {"type": "value"}, "series": [{"type": "boxplot", "data": [[1, 2, 3, 4, 5]]}]}), 400, 300).unwrap();
         assert!(boxp.contains(">A<") && boxp.contains("<rect"));
+    }
+
+    #[test]
+    fn log_x_axis_labels_decades() {
+        let svg = render(&json!({"xAxis": {"type": "log"}, "yAxis": {"type": "value"}, "series": [{"type": "line", "data": [[0.1, 0], [100, 1]]}]}), 300, 200).unwrap();
+        assert!(svg.contains(">0.1<") && svg.contains(">10<") && svg.contains(">100<"));
     }
 
     #[test]

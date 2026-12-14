@@ -62,3 +62,11 @@ def test_ecdf_spec_accepts_a_second_sample():
     chart = from_spec({"chart": "ecdf", "encode": {"value": "v"}, "labels": ["a", "b"]}, first, second=second)
 
     assert [s["name"] for s in chart.to_dict()["series"]] == ["a", "b"]
+
+
+def test_axis_names_and_log_scale_are_applied_verbatim(table):
+    chart = from_spec({"chart": "scatter", "encode": {"x": "x", "y": "y"}, "x_name": "jump (km)", "y_name": "p", "x_scale": "log"}, table)
+    option = chart.to_dict()
+    assert option["xAxis"]["name"] == "jump (km)" and option["yAxis"]["name"] == "p" and option["xAxis"]["type"] == "log"
+    with pytest.raises(ValueError, match="x_scale"):
+        from_spec({"chart": "scatter", "encode": {"x": "x", "y": "y"}, "x_scale": "sqrt"}, table)

@@ -19,6 +19,8 @@ next to a paper or a pipeline, and re-rendered with new data::
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -40,11 +42,13 @@ _KINDS: dict[str, tuple[Any, dict[str, str]]] = {
 # Options a template or a spec may set, on top of the encodings.
 _STYLE_KEYS = ("title", "palette", "width", "height", "bundle_libs", "display")
 # Options that only some chart kinds accept.
+# Post-construction axis tweaks that apply to every chart kind (names are used verbatim, not upper-cased).
+_AXIS_KEYS = ("x_name", "y_name", "x_scale")
 _EXTRA_KEYS = {"ecdf": ("x_label", "x_unit", "cdf_cutoff", "labels", "second")}
 
 _TEMPLATES: dict[str, dict[str, Any]] = {
     "default": {},
-    "paper": {"palette": {**PALETTES["warm"], "bg": "#ffffff", "grid": "#e3e0d8", "observed": "#22344d", "axis": "#22344d"}, "width": 520, "height": "340px", "bundle_libs": False, "display": "svg"},
+    "paper": {"palette": {**PALETTES["warm"], "bg": "#ffffff", "grid": "#e3e0d8", "observed": "#22344d", "axis": "#22344d"}, "width": 270, "height": "200px", "bundle_libs": False, "display": "svg"},
     "notebook": {"palette": "warm", "width": 600, "height": "420px"},
     "wide": {"palette": "warm", "width": "100%", "height": "380px"},
 }
@@ -102,7 +106,7 @@ def from_spec(
     ----------
     spec : mapping, str or pathlib.Path
         The chart description. Keys: ``chart`` (``ecdf``, ``bar``, ``scatter``, ``heatmap`` or ``boxplot``),
-        ``encode`` (channel -> column, e.g. ``{"x": "lng", "y": "lat"}``), ``template`` (a template name) and any
+        ``encode`` (channel -> column, e.g. ``{"x": "lng", "y": "lat"}``), ``x_name`` / ``y_name`` (axis names, used as written) and ``x_scale`` (``"linear"`` or ``"log"``), ``template`` (a template name) and any
         style option (``title``, ``palette``, ``width``, ``height``, ...). A string is read as JSON or YAML, or as
         the path of such a file.
     data : dataframe, optional
@@ -147,4 +151,19 @@ def from_spec(
     unknown = set(options) - allowed
     if unknown:
         raise ValueError(f"unknown option(s) for {kind}: {sorted(unknown)}")
-    return factory(frame, **kwargs, **options)
+    chart = factory(frame, **kwargs, **options)
+    return _tweak_axes(chart, {k: desc[k] for k in _AXIS_KEYS if k in desc})
+
+
+def _tweak_axes(chart: Chart, tweaks: dict[str, Any]) -> Chart:
+    if not tweaks:
+        return chart
+    option = copy.deepcopy(chart._option)
+    for axis, key in (("xAxis", "x_name"), ("yAxis", "y_name")):
+        if key in tweaks and isinstance(option.get(axis), dict):
+            option[axis]["name"] = tweaks[key]
+    if tweaks.get("x_scale") == "log" and isinstance(option.get("xAxis"), dict):
+        option["xAxis"]["type"] = "log"
+    elif "x_scale" in tweaks and tweaks["x_scale"] not in ("linear", "log"):
+        raise ValueError("x_scale must be 'linear' or 'log'")
+    return dataclasses.replace(chart, _option=option)
