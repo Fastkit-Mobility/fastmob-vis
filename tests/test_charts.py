@@ -54,3 +54,11 @@ def test_svg_display_has_a_single_representation():
 
     assert chart._repr_html_() is None
     assert set(chart._repr_mimebundle_()) == {"image/svg+xml"}
+
+
+def test_static_svg_draws_tick_labels_axis_names_and_categories():
+    svg = ecdf(pa.table({"v": [1.0, 2.0, 3.0]}), value_col="v", x_label="km").to_svg()
+    assert ">KM<" in svg and ">F(X)<" in svg and ">0.5<" in svg or ">0.4<" in svg
+
+    bars = bar(pa.table({"c": ["home", "work"], "v": [3.0, 5.0]}), category_col="c", value_col="v").to_svg()
+    assert ">home<" in bars and ">work<" in bars
