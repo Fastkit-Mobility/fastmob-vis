@@ -3,9 +3,9 @@
 Narwhals-native ECharts visualizations for [fastmob](https://github.com/Fastkit-Mobility/fastmob)
 mobility-analysis results.
 
-This is an optional add-on to `fastmob`: it lives in the same repository and
-Cargo workspace, but ships as its own wheel so that a plain `pip install
-fastmob` never has to build or depend on it.
+This is an optional add-on to `fastmob`: it has its own repository and ships as
+its own wheel, so that a plain `pip install fastmob` never has to build or
+depend on it.
 
 ## Installation
 
@@ -19,12 +19,13 @@ or standalone:
 pip install fastmob-vis
 ```
 
-For development from source (as a workspace member of `fastmob`):
+For development from source:
 
 ```bash
+git clone https://github.com/Fastkit-Mobility/fastmob-vis.git
 cd fastmob-vis
 uv sync --extra dev
-env -u CONDA_PREFIX uv run maturin develop
+env -u CONDA_PREFIX uv run --extra dev maturin develop
 ```
 
 ## Example
@@ -69,14 +70,14 @@ uv run ruff check
 
 Configure a PyPI trusted publisher for the `fastmob-vis` project that permits
 the repository's `fastmob-vis release` workflow in the `pypi` environment.
-Publish a compatible Fastmob release first (the initial release sequence is
-`fastmob-v0.3.2`, then `fastmob-vis-v0.1.0`). After CI passes, create a tag
+Publish a compatible Fastmob release first. After CI passes, create a
+`fastmob-vis-v<version>` tag
 matching the package version; the workflow builds, attests, releases, and
 publishes only the visualization artifacts.
 
 ## License
 
-`fastmob-vis` is released under the same [BSD-3-Clause License](../LICENSE)
-as the rest of the `fastmob` repository. It bundles a few third-party JS/CSS
+`fastmob-vis` is released under the same [BSD-3-Clause License](https://github.com/Fastkit-Mobility/fastmob-vis/blob/main/LICENSE)
+as `fastmob`. It bundles a few third-party JS/CSS
 libraries for standalone chart rendering — see
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for their licenses.
+[`THIRD_PARTY_NOTICES.md`](https://github.com/Fastkit-Mobility/fastmob-vis/blob/main/THIRD_PARTY_NOTICES.md) for their licenses.
