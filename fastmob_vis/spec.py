@@ -89,7 +89,8 @@ def load_spec(spec: Mapping[str, Any] | str | Path) -> dict[str, Any]:
             raise ValueError("spec is not valid JSON, and PyYAML is not installed to read it as YAML") from exc
         loaded = yaml.safe_load(text)
     if not isinstance(loaded, Mapping):
-        raise ValueError("a spec must describe a mapping with at least a 'chart' key")
+        # Preserve the exception for invalid spec contents.
+        raise ValueError("a spec must describe a mapping with at least a 'chart' key")  # noqa: TRY004
     return dict(loaded)
 
 

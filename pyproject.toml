@@ -29,13 +29,14 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/gefgu/fastmob-vis"
-Repository = "https://github.com/gefgu/fastmob-vis"
-Issues = "https://github.com/gefgu/fastmob-vis/issues"
+Homepage = "https://github.com/Fastkit-Mobility/fastmob-vis"
+Repository = "https://github.com/Fastkit-Mobility/fastmob-vis"
+Issues = "https://github.com/Fastkit-Mobility/fastmob-vis/issues"
 
 [project.optional-dependencies]
 dev = [
     "maturin>=1.13,<2.0",
+    "pandas>=2.3.3",
     "pytest",
     "ruff>=0.16.1",
 ]

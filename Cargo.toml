@@ -4,7 +4,7 @@ version = "0.1.2"
 edition = "2024"
 description = "High-performance ECharts visualization for fastmob mobility-analysis results"
 license = "BSD-3-Clause"
-repository = "https://github.com/gefgu/fastmob-vis"
+repository = "https://github.com/Fastkit-Mobility/fastmob-vis"
 
 [lib]
 name = "fastmob_vis"

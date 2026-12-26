@@ -1,6 +1,6 @@
 # fastmob-vis
 
-Narwhals-native ECharts visualizations for [fastmob](https://github.com/gefgu/fastmob)
+Narwhals-native ECharts visualizations for [fastmob](https://github.com/Fastkit-Mobility/fastmob)
 mobility-analysis results.
 
 This is an optional add-on to `fastmob`: it lives in the same repository and

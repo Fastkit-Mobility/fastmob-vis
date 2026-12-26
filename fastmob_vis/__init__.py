@@ -4,7 +4,6 @@ from .brand import PALETTES
 from .charts import Chart, bar, boxplot, heatmap, map, scatter
 from .charts import ecdf as _ecdf
 from .figure import EChartsFigure, get_resource_bundle
-from .spec import from_spec, list_templates, load_spec, register_template
 from .plots import (
     plot_activity_transition_difference,
     plot_activity_transition_matrix,
@@ -25,6 +24,7 @@ from .plots import (
     plot_visit_purpose_distribution,
     plot_visits_frequency_ecdf,
 )
+from .spec import from_spec, list_templates, load_spec, register_template
 
 # Loading ``.plots`` imports the ``fastmob_vis.ecdf`` module, which Python
 # places on this package as ``ecdf``. Restore the documented chart constructor.
@@ -39,9 +39,9 @@ __all__ = [
     "ecdf",
     "from_spec",
     "get_resource_bundle",
+    "heatmap",
     "list_templates",
     "load_spec",
-    "heatmap",
     "map",
     "plot_activity_transition_difference",
     "plot_activity_transition_matrix",
