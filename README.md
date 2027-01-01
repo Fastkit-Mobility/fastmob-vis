@@ -7,10 +7,12 @@ This is an optional add-on to `fastmob`: it has its own repository and ships as
 its own wheel, so that a plain `pip install fastmob` never has to build or
 depend on it.
 
+Version 0.1.3 supports Fastmob 0.3.1 through the 0.4 series.
+
 ## Installation
 
 ```bash
-pip install fastmob[vis]
+pip install "fastmob[vis]"
 ```
 
 or standalone:
