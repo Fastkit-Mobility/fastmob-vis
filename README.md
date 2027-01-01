@@ -66,6 +66,13 @@ uv run pytest
 uv run ruff check
 ```
 
+A Vale check for Markdown prose runs in CI on pull requests. To run it locally
+with [pre-commit](https://pre-commit.com/):
+
+```bash
+pre-commit run vale-ai-tells --all-files
+```
+
 ## Release
 
 Configure a PyPI trusted publisher for the `fastmob-vis` project that permits
