@@ -3,9 +3,8 @@
 Narwhals-native ECharts visualizations for [fastmob](https://github.com/Fastkit-Mobility/fastmob)
 mobility-analysis results.
 
-This is an optional add-on to `fastmob`: it has its own repository and ships as
-its own wheel, so that a plain `pip install fastmob` never has to build or
-depend on it.
+This is an optional add-on to `fastmob` with its own repository and its own
+wheel, so a plain `pip install fastmob` never has to build or depend on it.
 
 ## Installation
 
@@ -55,15 +54,22 @@ chart.to_svg("chart.svg")
 In Jupyter, `Chart` renders with ECharts. For web servers, use `chart.to_dict()`.
 `Chart.render()` returns the lower-level `EChartsFigure` when needed.
 
-`fastmob-vis` is a clean break from its former legacy API: Folium and
-Matplotlib maps, their dependencies, and the old measure-specific `plot_*`
-functions are not provided.
+`fastmob-vis` is a clean break from its former legacy API. It does not provide
+Folium or Matplotlib maps, and it has dropped their dependencies. The old
+measure-specific `plot_*` functions are gone too.
 
 ## Development Checks
 
 ```bash
 uv run pytest
 uv run ruff check
+```
+
+A Vale check for Markdown prose runs in CI on pull requests. To run it locally
+with [pre-commit](https://pre-commit.com/):
+
+```bash
+pre-commit run vale-ai-tells --all-files
 ```
 
 ## Release
@@ -79,5 +85,5 @@ publishes only the visualization artifacts.
 
 `fastmob-vis` is released under the same [BSD-3-Clause License](https://github.com/Fastkit-Mobility/fastmob-vis/blob/main/LICENSE)
 as `fastmob`. It bundles a few third-party JS/CSS
-libraries for standalone chart rendering — see
+libraries for standalone chart rendering. See
 [`THIRD_PARTY_NOTICES.md`](https://github.com/Fastkit-Mobility/fastmob-vis/blob/main/THIRD_PARTY_NOTICES.md) for their licenses.
